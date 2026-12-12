@@ -4,8 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+- Calls that include `dryRun` no longer fail ([#1](https://github.com/faisalkhanzemi/insta-edits-for-claude/issues/1), reported by @BadgerLoaf). Ten Edits tools list a `dryRun` argument, but Edits rejects every call that includes it, `true` or `false` (`Unexpected argument 'false'`; all ten tested on Edits 457, 8 Dec 2026). Clients that fill in schema defaults, such as the Claude desktop app, send `dryRun: false`, so those calls always failed. The bridge now removes `dryRun` from the tool list and from calls that set it to `false`. A call with `dryRun: true` isn't sent to Edits, because without the argument Edits would make the change for real; the bridge answers it with an error that says nothing changed.
+
+### Changed
+- `doctor` reports how many tools list `dryRun`, and no longer says Edits "never sends" tool-change notifications: it says Edits doesn't send them on the connection's stream.
+- Corrected the docs, the guide page and the listings. Edits 457 does send `tools/list_changed` to clients on the newer MCP protocol (2026-07-28; measured 7 Dec 2026), so "Edits never tells Claude" was too broad. It holds on the older protocol (the notification stream is refused on Edits 454 to 457), which is the one Claude Code uses with a stdio server such as this bridge. Whether Claude Code's direct connection to Edits 457 picks up the notification is not yet tested, and the docs say so. Tool counts are updated for Edits 457 (277 in the editor), and the listings no longer name a fixed count.
+
 ### Tests
+- End-to-end and unit tests for `dryRun`: removed from schemas, `false` dropped, `true` answered without reaching Edits, text values, and calls without it left alone. The fake Edits server now names itself `edits` like Edits 457 and rejects any call that includes `dryRun`.
 - CI runs the Python 3.9 tests on Ubuntu 24.04, because GitHub's `ubuntu-latest` (now 26.04) has no Python 3.9. macOS keeps testing 3.9 too.
+
+### Documentation
+- Tested with Edits 454 to 457 and Claude Code 2.1.337.
 
 ## [0.1.3] - 2026-11-20
 

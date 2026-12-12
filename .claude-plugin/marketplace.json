@@ -9,7 +9,7 @@
     {
       "name": "insta-edits",
       "source": "./",
-      "description": "Let Claude edit your Instagram Reels in Edits for Mac: cut to the beat, captions, text, transitions, zooms and export, with the full 274-tool editor. Keeps Claude's tool list in sync and your token in the keychain.",
+      "description": "Let Claude edit your Instagram Reels in Edits for Mac: cut to the beat, captions, text, transitions, zooms and export, with the full editor, not just the home screen. Keeps Claude's tool list in sync, fixes calls Edits would reject, and keeps your token in the keychain.",
       "category": "media",
       "tags": [
         "instagram",

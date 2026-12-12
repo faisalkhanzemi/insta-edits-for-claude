@@ -1,4 +1,4 @@
-"""A stand-in for the Edits for Mac automation server (build 454, Nov 2026), matching its observed behaviour.
+"""A stand-in for the Edits for Mac automation server (builds 454-457, Nov-Dec 2026), matching its observed behaviour.
 
 - requires `Authorization: Bearer <token>` (403 with JSON instructions otherwise, like Edits)
 - issues an Mcp-Session-Id on initialize and declares `tools.listChanged`
@@ -7,6 +7,8 @@
 - lists speed-curve presets in getCapabilities under selectSpeedPanelPreset, like Edits
 - by default has NO notification stream and never sends tools/list_changed, like Edits: a GET for the
   stream gets 403 even with a valid token and session (measured against the real app, 7 Nov 2026)
+- lists a `dryRun` argument on setEmphasis but rejects any call that includes it, like Edits 457
+  (`Unexpected argument 'false'`, measured 8 Dec 2026)
 - options: answer in text/event-stream, offer a GET stream that does notify, send bad cacheScope hints
 """
 
@@ -24,7 +26,18 @@ HOME_TOOLS = [
     {"name": "openProject", "inputSchema": {"type": "object"}},
     {"name": "getCapabilities", "inputSchema": {"type": "object"}},
 ]
-EDITOR_TOOLS = HOME_TOOLS + [{"name": "addText", "inputSchema": {"type": "object"}}]
+EDITOR_TOOLS = HOME_TOOLS + [
+    {"name": "addText", "inputSchema": {"type": "object"}},
+    {
+        "name": "setEmphasis",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"id": {"type": "string"}, "style": {"type": "string"}, "dryRun": {"type": "boolean"}},
+            "required": ["id", "style"],
+            "additionalProperties": False,
+        },
+    },
+]
 # Like Edits 454/455: the speed-curve catalog points at a tool whose own description says it is refused.
 CAPABILITIES = {
     "ok": True,
@@ -48,6 +61,7 @@ class FakeEdits:
         self.notifications: queue.Queue = queue.Queue()
         self.received = []
         self.stream_requests = 0
+        self.calls = []
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -133,7 +147,7 @@ class FakeEdits:
                 "result": {
                     "protocolVersion": "2025-06-18",
                     "capabilities": {"tools": {"listChanged": True}},
-                    "serverInfo": {"name": "metapilot-native", "version": "1.0.0"},
+                    "serverInfo": {"name": "edits", "version": "1.0.0"},
                 },
             }
         if method == "tools/list":
@@ -144,6 +158,15 @@ class FakeEdits:
             return {"jsonrpc": "2.0", "id": mid, "result": result}
         if method == "tools/call":
             name = msg["params"]["name"]
+            self.calls.append(msg["params"])
+            arguments = msg["params"].get("arguments") or {}
+            if "dryRun" in arguments:
+                text = json.dumps({"error": f"Unexpected argument '{str(arguments['dryRun']).lower()}'"})
+                return {
+                    "jsonrpc": "2.0",
+                    "id": mid,
+                    "result": {"content": [{"type": "text", "text": text}], "isError": True},
+                }
             if name == "openProject":
                 self.screen = "editor"
                 if self.stream:

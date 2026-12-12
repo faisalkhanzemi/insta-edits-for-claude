@@ -70,7 +70,7 @@ def test_tools_list_is_normalised_and_session_is_kept(sse):
         b = BridgeProcess(edits.url)
         b.send(INIT)
         init = b.wait_for(lambda m: m.get("id") == 1)
-        assert init["result"]["serverInfo"]["name"] == "metapilot-native"
+        assert init["result"]["serverInfo"]["name"] == "edits"
         b.send(INITIALIZED)
         b.send({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
         tools = b.wait_for(lambda m: m.get("id") == 2)
@@ -104,7 +104,7 @@ def _open_project_and_expect_list_changed(b):
     return b.wait_for(lambda m: m.get("method") == "notifications/tools/list_changed")
 
 
-def test_bridge_announces_tool_changes_that_edits_never_sends():
+def test_bridge_announces_tool_changes_edits_doesnt_send_on_this_protocol():
     with FakeEdits() as edits:  # like the real Edits: no stream, no notification
         b = BridgeProcess(edits.url)
         _open_project_and_expect_list_changed(b)
@@ -118,6 +118,32 @@ def test_bridge_announces_tool_changes_that_edits_never_sends():
         assert not any(str(m.get("id", "")).startswith("insta-edits:") for m in b.lines), (
             "internal replies stay internal"
         )
+        b.close()
+
+
+def test_dry_run_is_removed_from_schemas_and_calls():
+    # Edits 457 lists dryRun on ten tools but rejects any call that includes it (issue #1).
+    with FakeEdits() as edits:
+        b = BridgeProcess(edits.url)
+        _open_project_and_expect_list_changed(b)
+        b.send({"jsonrpc": "2.0", "id": 5, "method": "tools/list"})
+        tools = {t["name"]: t for t in b.wait_for(lambda m: m.get("id") == 5)["result"]["tools"]}
+        assert "dryRun" not in tools["setEmphasis"]["inputSchema"]["properties"]
+        assert tools["setEmphasis"]["inputSchema"]["required"] == ["id", "style"]
+
+        call = {"name": "setEmphasis", "arguments": {"id": "t1", "style": "backgroundPill", "dryRun": False}}
+        b.send({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": call})
+        assert not b.wait_for(lambda m: m.get("id") == 6)["result"].get("isError")
+        assert edits.calls[-1]["arguments"] == {"id": "t1", "style": "backgroundPill"}
+
+        sent_before = len(edits.calls)
+        call = {"name": "setEmphasis", "arguments": {"id": "t1", "style": "backgroundPill", "dryRun": True}}
+        b.send({"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": call})
+        refused = b.wait_for(lambda m: m.get("id") == 7)["result"]
+        assert refused["isError"] is True
+        assert "nothing changed" in refused["content"][0]["text"]
+        time.sleep(0.2)
+        assert len(edits.calls) == sent_before, "a dry run must never reach Edits, or the change would be made"
         b.close()
 
 

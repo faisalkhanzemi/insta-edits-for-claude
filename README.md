@@ -19,9 +19,9 @@ Step-by-step guide with the demo: [How to edit Instagram Reels with Claude in Ed
 
 Edits for Mac, which Meta launched on 5 November 2026, has a built-in automation server that speaks MCP: in Meta's words, you can connect AI agents "to the desktop editor through MCP so they can help with your projects". You can point Claude Code at it directly, but you only get part of it.
 
-Edits changes its tools with the screen. The home screen offers **32 tools**: projects, imports and catalogs. Open a project and it offers **274**, with text, captions, effects, transitions, keyframes, audio and export. Edits says it will announce that change (`tools.listChanged: true`) but never sends the notification. Claude keeps the 32 home tools for the whole session and never sees the editor.
+Edits changes its tools with the screen. The home screen offers **32 tools**: projects, imports and catalogs. Open a project and it offers **277** (Edits 457), with text, captions, effects, transitions, keyframes, audio and export. Edits says it will announce that change (`tools.listChanged: true`), but on the older MCP protocol it doesn't: its notification stream refuses the connection (measured on Edits 454 to 457), so a client on that protocol keeps the 32 home tools for the whole session. Edits 457 does send the notification to clients that use the newer protocol (MCP 2026-07-28). We haven't yet tested whether Claude Code's direct connection to Edits picks it up.
 
-This bridge sits between the two. After every tool call it asks Edits which tools it offers now. If the set has changed, it tells Claude, and Claude refreshes the list. It also fixes a reply format that some Claude Code builds reject, gives readable errors, and keeps your token out of config files.
+This bridge sits between the two. After every tool call it asks Edits which tools it offers now. If the set has changed, it tells Claude, and Claude refreshes the list. It also removes an argument that makes Edits reject calls, fixes a reply format that some Claude Code builds reject, gives readable errors, and keeps your token out of config files.
 
 ```
 Claude Code ──stdio──▶ insta-edits ──HTTP──▶ Edits for Mac (127.0.0.1:19501)
@@ -32,7 +32,8 @@ Claude Code ──stdio──▶ insta-edits ──HTTP──▶ Edits for Mac (
 
 ## What you get
 
-- **The full editor.** Claude receives `notifications/tools/list_changed` as soon as Edits moves between home (32 tools) and the editor (274). Without the bridge, that notification never arrives.
+- **The full editor.** Claude receives `notifications/tools/list_changed` as soon as Edits moves between home (32 tools) and the editor (277 in Edits 457), on either MCP protocol.
+- **Calls that don't fail on `dryRun`.** Ten Edits tools list a `dryRun` argument, but Edits rejects every call that includes it, `true` or `false` (all ten tested on Edits 457). Clients that fill in schema defaults, such as the Claude desktop app, send `dryRun: false`, and the call fails. The bridge removes the argument from the tool list and from calls. A call that asks for a real dry run gets a clear answer from the bridge and changes nothing, because Edits can't do one.
 - **Replies that every Claude Code build accepts.** Edits marks each result `"resultType": "complete"` without the caching fields that newer MCP schemas pair with it. Some Claude Code builds then dropped every tool, with `Invalid result for tools/list: ttlMs … cacheScope`. The bridge removes the marker only when those fields are missing.
 - **Speed curves that work.** Edits' catalog says to apply speed-curve presets with `selectSpeedPanelPreset`, a tool whose own description says it is deprecated, refused and crashed the app. The bridge points those catalog entries at `setSpeedCurve`, which takes the same preset and works (tested on Edits 455).
 - **Your token stays private.** The plugin keeps it in the macOS keychain. The CLI keeps it in a `0600` file. It never appears in `~/.claude.json`, in logs or in error messages.
@@ -166,7 +167,8 @@ Claude opens the project, the editor tools appear, and it works from them. It do
 | Session | The bridge forwards `initialize`, keeps Edits' `Mcp-Session-Id`, and sends `MCP-Protocol-Version` on every request. |
 | Replies | It accepts both JSON and `text/event-stream` replies and batch requests, normalises `resultType` only when the caching fields are missing, and points the speed-curve catalog entries at `setSpeedCurve`. |
 | Tool sync | After each `tools/call` it sends its own `tools/list` to Edits, using an id Claude never sees, and compares the tool names. If they changed, it writes `notifications/tools/list_changed` to Claude. Turn this off with `serve --no-sync`. |
-| Notifications | If a future Edits build opens a server-to-client stream, the bridge listens on it and forwards what arrives. Edits doesn't offer one today, so the bridge stops trying after the first refusal. Turn it off with `serve --no-stream`. |
+| Notifications | If Edits opens a server-to-client stream on the protocol in use, the bridge listens on it and forwards what arrives. Edits refuses it on the older protocol (454 to 457), so the bridge stops trying after the first refusal. Turn it off with `serve --no-stream`. |
+| Dry runs | It removes `dryRun` from tool schemas and from calls that set it to `false`. A call with `dryRun: true` isn't sent to Edits; the bridge answers it with an error that says nothing changed. |
 | Edits closed | The bridge answers `initialize` itself, lists only `edits_status` (read-only: checks Edits now, connects if it answers, else explains how to turn on the Automation Server) and retries Edits every 5 seconds (`INSTA_EDITS_OFFLINE_POLL`). When Edits answers, it opens the session and sends `notifications/tools/list_changed`, and Edits' tools replace `edits_status`. |
 | Errors | A tool call while Edits is closed returns JSON-RPC `-32001`. An HTTP error from Edits returns `-32002`. Both carry a one-line fix. |
 
@@ -176,9 +178,9 @@ Settings come from the environment: `EDITS_MCP_URL` (default `http://127.0.0.1:1
 
 | | Version |
 | --- | --- |
-| Edits for Mac | 454.0.0 and 455.0.0 (server `metapilot-native` 1.0.0, automation schema 2026.10.19-1; 455 has the same 274 editor tools and arguments as 454) |
-| Claude Code | 2.1.296 |
-| macOS | 27.0.1 |
+| Edits for Mac | 454.0.0 to 457.0.0. Server `metapilot-native` 1.0.0 up to 456, `edits` 1.0.0 in 457. 274 editor tools up to 456, 277 in 457. |
+| Claude Code | 2.1.296, 2.1.337 |
+| macOS | 27.0.1, 27.2.1 |
 | Python | 3.9.6 (system), 3.11, 3.13 in CI |
 
 Edits updates often and its automation server is undocumented. If a new build breaks something, run `insta-edits doctor --json` and [open an issue](https://github.com/faisalkhanzemi/insta-edits-for-claude/issues/new/choose) with the output. It contains no token.
@@ -206,7 +208,7 @@ Edits updates often and its automation server is undocumented. If a new build br
 
 **How do I connect Claude to Instagram Edits?** Install Edits for Mac, switch on Settings › Automation › Enable Automation Server, then add this plugin with the two `/plugin` lines under [Install](#install). Claude can then open your projects and edit them.
 
-**Why does Claude only see 32 tools in Edits?** Edits shows 32 tools on its home screen and 274 once a project is open. It says it will tell clients when that changes, but it never does (measured on Edits 454 and 455), so a client connected straight to Edits keeps the 32 home tools for the whole session. This plugin checks after every call and tells Claude, so the editor tools appear as soon as a project opens.
+**Why does Claude only see 32 tools in Edits?** Edits shows 32 tools on its home screen and 277 once a project is open (Edits 457). On the older MCP protocol it doesn't tell clients when that changes (measured on Edits 454 to 457), so a client connected straight to Edits that way keeps the 32 home tools for the whole session. Edits 457 does tell clients that use the newer protocol (MCP 2026-07-28). This plugin checks after every call and tells Claude, so the editor tools appear as soon as a project opens, whichever protocol is in use.
 
 **Can Claude edit Instagram Reels?** Yes, inside Edits for Mac. It can import clips, cut them on the beat, add captions, text, transitions, zooms and speed ramps, check rendered frames and export. You post the reel from Edits yourself.
 
@@ -220,11 +222,11 @@ Edits updates often and its automation server is undocumented. If a new build br
 
 **Does it work on Windows or with the Edits phone app?** No. Edits on desktop is only available on macOS, and the automation server only exists there.
 
-**I connected Claude with the command in Edits' Settings. Do I still need this?** Yes, if you want the editor tools. That command connects Claude Code straight to Edits, which works, but Claude keeps the tool set Edits had when it connected: 32 tools if Edits was on the home screen. To switch, run `claude mcp list`, remove the entry that points at `127.0.0.1:19501` with `claude mcp remove <name>`, then install this plugin. Keeping both gives Claude two copies of every home tool.
+**I connected Claude with the command in Edits' Settings. Do I still need this?** That command connects Claude Code straight to Edits. Up to Edits 456, Edits didn't announce tool changes on the protocol we could test, so a direct connection kept the tool set Edits had when it connected: 32 tools if Edits was on the home screen. Edits 457 announces them to clients on the newer MCP protocol, and we haven't yet tested whether Claude Code's direct connection uses it. To check yours, open a project and run `/mcp`: about 277 Edits tools means the direct connection switches. The plugin also fixes the `dryRun` failures, lets Claude connect before Edits is open, and keeps the token out of `~/.claude.json`. To switch to the plugin, run `claude mcp list`, remove the entry that points at `127.0.0.1:19501` with `claude mcp remove <name>`, then install it. Keeping both gives Claude two copies of every tool.
 
-**Do I still need this if my Claude Code build accepts Edits' replies?** Yes, for the editor tools. Edits never announces that its tools changed, and no client can find that out without asking.
+**Do I still need this if my Claude Code build accepts Edits' replies?** For the `dryRun` fix and the tool list on the older protocol, yes. Edits rejects any call that includes `dryRun`, and on the older protocol it doesn't announce that its tools changed.
 
-**Can Claude post to Instagram for me?** Not through the automation server: Edits 454 and 455 have no tool that posts, shares or schedules. Claude makes and exports the reel, and you post it from the Edits window.
+**Can Claude post to Instagram for me?** Not through the automation server: Edits 454 to 457 have no tool that posts, shares or schedules. Claude makes and exports the reel, and you post it from the Edits window.
 
 ## Built with it
 
@@ -246,7 +248,7 @@ pip install -e . pytest ruff
 pytest && ruff check . && ruff format --check .
 ```
 
-The tests run against `tests/fake_edits.py`, a stand-in that behaves like the real server: it sends no notifications, changes its tool set when a project opens, and replies with `resultType`. You don't need a Mac or Edits to run them. See [CONTRIBUTING.md](https://github.com/faisalkhanzemi/insta-edits-for-claude/blob/main/CONTRIBUTING.md).
+The tests run against `tests/fake_edits.py`, a stand-in that behaves like the real server: it sends no notifications, changes its tool set when a project opens, rejects calls that include `dryRun`, and replies with `resultType`. You don't need a Mac or Edits to run them. See [CONTRIBUTING.md](https://github.com/faisalkhanzemi/insta-edits-for-claude/blob/main/CONTRIBUTING.md).
 
 ## Credits
 
