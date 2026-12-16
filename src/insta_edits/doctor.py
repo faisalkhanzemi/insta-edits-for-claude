@@ -208,7 +208,7 @@ def run_doctor() -> Report:
         report.add(
             "Tool-change notifications",
             "ok",
-            "Edits announces them but never sends any; the bridge checks after each call and tells Claude",
+            "Edits doesn't send them on this connection's stream; the bridge checks after each call and tells Claude",
         )
     else:
         report.add("Tool-change notifications", "ok", "the bridge checks after each call and tells Claude")

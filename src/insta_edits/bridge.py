@@ -1,9 +1,12 @@
 """Stdio <-> Streamable HTTP bridge between an MCP client and the Edits automation server.
 
-Edits swaps its whole tool set with the screen (about 30 tools at home, about 270 in the editor) and
-declares `tools.listChanged`, but never sends the notification. MCP clients such as Claude Code only
-re-read the tool list when told, so they stay on the home-screen tools. After every tool call the
-bridge re-reads the list itself and sends `notifications/tools/list_changed` when it differs.
+Edits swaps its whole tool set with the screen (31 tools at home, 280 in the editor in Edits 458)
+and declares `tools.listChanged`. Edits 457 and 458 send the notification to clients that subscribe
+the MCP 2026-07-28 way (`subscriptions/listen`), but not on the older protocol's stream, which they
+refuse (403 up to 457, 405 in 458; measured 7 Nov to 16 Dec 2026). Claude Code talks to a stdio
+server such as this bridge with the older protocol, and the bridge passes that protocol on to Edits.
+So after every tool call the bridge re-reads the list itself and sends
+`notifications/tools/list_changed` when it differs.
 """
 
 from __future__ import annotations
@@ -60,7 +63,7 @@ def _tool_names(result: Any) -> Optional[frozenset]:
 
 
 class ToolSync:
-    """Tells the client when Edits' tool set changed, because Edits itself never does."""
+    """Tells the client when Edits' tool set changed, because Edits doesn't on the protocol the bridge uses."""
 
     def __init__(self, client: EditsClient, log: Callable[[str], None]):
         self._client = client
@@ -101,8 +104,8 @@ STATUS_TOOL = {
     "title": "Edits connection status",
     "description": (
         "Checks whether Instagram Edits for Mac is reachable, and connects to it if it is. Listed only while "
-        "Edits isn't reachable: once it answers, Edits' own tools (32 on the home screen, about 270 inside a "
-        "project) replace this one. Call it when the user wants something done in Edits but no Edits tools "
+        "Edits isn't reachable: once it answers, Edits' own tools (about 30 on the home screen, nearly 280 "
+        "inside a project) replace this one. Call it when the user wants something done in Edits but no Edits tools "
         "are listed."
     ),
     "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
@@ -259,6 +262,14 @@ def serve(
                 continue
             try:
                 replies = client.post(message)
+                if compat.dry_run_rejected(message, replies):
+                    retry, answer = compat.retry_for_dry_run(message)
+                    if answer is not None:
+                        log("Edits doesn't accept dryRun; answered the dry run without changing anything")
+                        replies = [answer]
+                    else:
+                        log("Edits doesn't accept dryRun; sent the call again without dryRun: false")
+                        replies = client.post(retry)
             except EditsUnreachable as err:
                 log(f"cannot reach Edits at {client.url}: {err}")
                 if isinstance(message, dict) and message.get("method") == "initialize" and "id" in message:

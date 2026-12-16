@@ -19,7 +19,7 @@ def test_doctor_all_good(monkeypatch, tmp_path):
         fmt = next(c for c in report.checks if c.name == "Reply format")
         assert "normalised" in fmt.detail
         notes = next(c for c in report.checks if c.name == "Tool-change notifications")
-        assert "never sends" in notes.detail
+        assert "doesn't send them" in notes.detail
         assert any(c.name == "Edits automation schema" and c.detail == "2026.10.19-1" for c in report.checks)
         speed = next(c for c in report.checks if c.name == "Speed-curve catalog")
         assert "the bridge points it at setSpeedCurve" in speed.detail

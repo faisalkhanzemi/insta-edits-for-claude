@@ -87,3 +87,51 @@ def test_other_mentions_of_the_speed_tool_pass_through():
     assert compat.fix_message(note) == note
     plain = {"id": 4, "result": {"content": [{"type": "text", "text": "selectSpeedPanelPreset is deprecated"}]}}
     assert compat.fix_message(plain) == plain
+
+
+def _call(arguments, rid=1):
+    params = {"name": "applyFilter", "arguments": arguments}
+    return {"jsonrpc": "2.0", "id": rid, "method": "tools/call", "params": params}
+
+
+def _tool_error(rid, text):
+    return {"jsonrpc": "2.0", "id": rid, "result": {"content": [{"type": "text", "text": text}], "isError": True}}
+
+
+def test_dry_run_rejection_is_recognised_in_both_known_forms():
+    msg = _call({"id": "c1", "dryRun": False}, rid=3)
+    assert compat.dry_run_rejected(msg, [_tool_error(3, json.dumps({"error": "Unexpected argument 'false'"}))])
+    error = {"jsonrpc": "2.0", "id": 3, "error": {"code": -32602, "message": "ArgumentParser.CommandError error 1"}}
+    assert compat.dry_run_rejected(msg, [error])
+
+
+def test_other_failures_are_not_a_dry_run_rejection():
+    msg = _call({"id": "c1", "dryRun": False}, rid=3)
+    assert not compat.dry_run_rejected(msg, [_tool_error(3, "unknown filter 'zz'")])
+    assert not compat.dry_run_rejected(msg, [{"jsonrpc": "2.0", "id": 3, "result": {"content": []}}])
+    assert not compat.dry_run_rejected(msg, [_tool_error(99, "Unexpected argument 'false'")]), "another call's reply"
+    plain = _call({"id": "c1"}, rid=3)
+    assert not compat.dry_run_rejected(plain, [_tool_error(3, "Unexpected argument 'x'")]), "no dryRun in the call"
+
+
+def test_retry_drops_dry_run_false():
+    msg = _call({"id": "c1", "filter": "subtle", "dryRun": False})
+    again, answer = compat.retry_for_dry_run(msg)
+    assert answer is None
+    assert again["params"]["arguments"] == {"id": "c1", "filter": "subtle"}
+    assert msg["params"]["arguments"]["dryRun"] is False, "input must not be mutated"
+
+
+def test_dry_run_true_is_answered_not_retried():
+    again, answer = compat.retry_for_dry_run(_call({"id": "c1", "dryRun": True}, rid=8))
+    assert again is None
+    assert answer["id"] == 8 and answer["result"]["isError"] is True
+    assert "applyFilter" in answer["result"]["content"][0]["text"]
+    assert compat.retry_for_dry_run(_call({"dryRun": "true"}))[0] is None
+    assert compat.retry_for_dry_run(_call({"dryRun": "false"}))[0]["params"]["arguments"] == {}
+
+
+def test_tool_schemas_keep_dry_run():
+    tool = {"name": "applyFilter", "inputSchema": {"type": "object", "properties": {"dryRun": {"type": "boolean"}}}}
+    msg = {"jsonrpc": "2.0", "id": 3, "result": {"tools": [tool]}}
+    assert compat.fix_message(msg) == msg

@@ -4,8 +4,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-16
+
+### Fixed
+- Calls that include `dryRun` no longer fail on Edits 455 and 457 ([#1](https://github.com/faisalkhanzemi/insta-edits-for-claude/issues/1), reported by @BadgerLoaf). Ten Edits tools list a `dryRun` argument, but those builds reject every call that includes it, `true` or `false` (`Unexpected argument 'false'` on 457, all ten tested 8 Dec 2026; `ArgumentParser.CommandError` on 455; 456 wasn't tested). Clients that fill in schema defaults, such as the Claude desktop app, send `dryRun: false`, so those calls always failed. Edits 458 accepts the argument, and `dryRun: true` checks a call without applying it (tested 16 Dec 2026), so the bridge passes `dryRun` through unchanged. Only when Edits rejects it does the bridge step in: it sends a `dryRun: false` call again without the argument, and answers a `dryRun: true` call with an error that says nothing changed, because sending it without the argument would make the change for real.
+
+### Changed
+- `doctor` no longer says Edits "never sends" tool-change notifications: it says Edits doesn't send them on the connection's stream.
+- Corrected the docs, the guide page and the listings. Edits 457 does send `tools/list_changed` to clients on the newer MCP protocol (2026-07-28; measured 7 Dec 2026), so "Edits never tells Claude" was too broad. It holds on the older protocol (the notification stream is refused on Edits 454 to 457), which is the one Claude Code uses with a stdio server such as this bridge. Edits 458 behaves the same (measured 16 Dec 2026; its stream now answers 405, which the bridge already treats as no stream). Whether Claude Code's direct connection to Edits 457 or 458 picks up the notification is not yet tested, and the docs say so. Tool counts are updated for Edits 458 (31 at home, 280 in the editor), and the listings no longer name a fixed count.
+
 ### Tests
+- End-to-end tests against both behaviours: Edits 458 (`dryRun` passes through once, unchanged) and Edits 455 and 457 (`false` sent again without it, `true` answered and never sent again). Unit tests for recognising both rejection messages, ignoring other failures, and leaving tool schemas alone. The fake Edits server now names itself `edits` like Edits 457 and honours `dryRun`, or rejects it with `rejects_dry_run`.
 - CI runs the Python 3.9 tests on Ubuntu 24.04, because GitHub's `ubuntu-latest` (now 26.04) has no Python 3.9. macOS keeps testing 3.9 too.
+
+### Documentation
+- Tested with Edits 454 to 458.2.0 and Claude Code 2.1.337.
+- The `doctor` sample is a fresh run of 0.1.4 on Edits 458 with a project open. Edits 458 names `setSpeedCurve` in its own speed-curve catalog, so the bridge's speed-curve fix now only matters on older builds; the README says so.
 
 ## [0.1.3] - 2026-11-20
 
@@ -64,6 +78,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `doctor` command (with `--json` for bug reports) and `set-token` (hidden prompt, file saved with 0600 permissions).
 - Claude Code plugin with a keychain-stored token prompt, a marketplace manifest, and an `edits` skill with notes measured against Edits 454: sandboxed import folders, absolute paths, HDR projects, beat detection fallback, keyframe and export formats, and library music in automation exports.
 
+[0.1.4]: https://github.com/faisalkhanzemi/insta-edits-for-claude/releases/tag/v0.1.4
 [0.1.3]: https://github.com/faisalkhanzemi/insta-edits-for-claude/releases/tag/v0.1.3
 [0.1.2]: https://github.com/faisalkhanzemi/insta-edits-for-claude/releases/tag/v0.1.2
 [0.1.1]: https://github.com/faisalkhanzemi/insta-edits-for-claude/releases/tag/v0.1.1

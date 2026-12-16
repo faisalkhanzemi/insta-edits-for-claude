@@ -1,8 +1,8 @@
 {
   "name": "insta-edits",
   "displayName": "Insta Edits for Claude",
-  "version": "0.1.3",
-  "description": "Let Claude edit your Instagram Reels in Edits for Mac: cut to the beat, captions, text, transitions, zooms and export, with the full 274-tool editor. Keeps Claude's tool list in sync and your token in the keychain.",
+  "version": "0.1.4",
+  "description": "Let Claude edit your Instagram Reels in Edits for Mac: cut to the beat, captions, text, transitions, zooms and export, with the full editor, not just the home screen. Keeps Claude's tool list in sync, fixes calls Edits would reject, and keeps your token in the keychain.",
   "author": {
     "name": "Faisal Khan",
     "url": "https://github.com/faisalkhanzemi"
