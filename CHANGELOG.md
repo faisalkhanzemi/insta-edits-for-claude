@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-16
+
 ### Fixed
 - Calls that include `dryRun` no longer fail on Edits 455 and 457 ([#1](https://github.com/faisalkhanzemi/insta-edits-for-claude/issues/1), reported by @BadgerLoaf). Ten Edits tools list a `dryRun` argument, but those builds reject every call that includes it, `true` or `false` (`Unexpected argument 'false'` on 457, all ten tested 8 Dec 2026; `ArgumentParser.CommandError` on 455; 456 wasn't tested). Clients that fill in schema defaults, such as the Claude desktop app, send `dryRun: false`, so those calls always failed. Edits 458 accepts the argument, and `dryRun: true` checks a call without applying it (tested 16 Dec 2026), so the bridge passes `dryRun` through unchanged. Only when Edits rejects it does the bridge step in: it sends a `dryRun: false` call again without the argument, and answers a `dryRun: true` call with an error that says nothing changed, because sending it without the argument would make the change for real.
 
@@ -76,6 +78,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `doctor` command (with `--json` for bug reports) and `set-token` (hidden prompt, file saved with 0600 permissions).
 - Claude Code plugin with a keychain-stored token prompt, a marketplace manifest, and an `edits` skill with notes measured against Edits 454: sandboxed import folders, absolute paths, HDR projects, beat detection fallback, keyframe and export formats, and library music in automation exports.
 
+[0.1.4]: https://github.com/faisalkhanzemi/insta-edits-for-claude/releases/tag/v0.1.4
 [0.1.3]: https://github.com/faisalkhanzemi/insta-edits-for-claude/releases/tag/v0.1.3
 [0.1.2]: https://github.com/faisalkhanzemi/insta-edits-for-claude/releases/tag/v0.1.2
 [0.1.1]: https://github.com/faisalkhanzemi/insta-edits-for-claude/releases/tag/v0.1.1
