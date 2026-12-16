@@ -17,6 +17,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Documentation
 - Tested with Edits 454 to 458.2.0 and Claude Code 2.1.337.
+- The `doctor` sample is a fresh run of 0.1.4 on Edits 458 with a project open. Edits 458 names `setSpeedCurve` in its own speed-curve catalog, so the bridge's speed-curve fix now only matters on older builds; the README says so.
 
 ## [0.1.3] - 2026-11-20
 

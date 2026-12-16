@@ -35,7 +35,7 @@ Claude Code ──stdio──▶ insta-edits ──HTTP──▶ Edits for Mac (
 - **The full editor.** Claude receives `notifications/tools/list_changed` as soon as Edits moves between home (31 tools) and the editor (280 in Edits 458), on either MCP protocol.
 - **Calls that don't fail on `dryRun`, on any Edits build.** Ten Edits tools list a `dryRun` argument. Edits 455 and 457 reject every call that includes it, so clients that fill in schema defaults, such as the Claude desktop app, saw those calls fail (all ten tested on 457). Edits 458 accepts it, and a dry run really checks the call without applying it (tested 16 Dec 2026). The bridge passes `dryRun` through, and only steps in when Edits rejects it: it sends a `dryRun: false` call again without the argument, and answers a `dryRun: true` call with an error that says nothing changed.
 - **Replies that every Claude Code build accepts.** Edits marks each result `"resultType": "complete"` without the caching fields that newer MCP schemas pair with it. Some Claude Code builds then dropped every tool, with `Invalid result for tools/list: ttlMs … cacheScope`. The bridge removes the marker only when those fields are missing.
-- **Speed curves that work.** Edits' catalog says to apply speed-curve presets with `selectSpeedPanelPreset`, a tool whose own description says it is deprecated, refused and crashed the app. The bridge points those catalog entries at `setSpeedCurve`, which takes the same preset and works (tested on Edits 455).
+- **Speed curves that work on older Edits builds.** On Edits 455, Edits' catalog says to apply speed-curve presets with `selectSpeedPanelPreset`, a tool whose own description says it is deprecated, refused and crashed the app. The bridge points those catalog entries at `setSpeedCurve`, which takes the same preset and works (tested on Edits 455). Edits 458 names `setSpeedCurve` itself (checked 16 Dec 2026), so there the bridge leaves the catalog alone.
 - **Your token stays private.** The plugin keeps it in the macOS keychain. The CLI keeps it in a `0600` file. It never appears in `~/.claude.json`, in logs or in error messages.
 - **Start in any order.** If Edits isn't open yet, the bridge still connects and lists one tool, `edits_status`, that says what to do and connects the moment Edits answers. Then Edits' own tools replace it, without a restart.
 - **Errors you can act on.** "Cannot reach Edits: open it and enable the Automation Server" replaces a stack trace. A rejected token says how to update it.
@@ -116,21 +116,23 @@ insta-edits doctor
 ```
 
 ```
-insta-edits 0.1.2 doctor
+insta-edits 0.1.4 doctor
 
-  ✓ macOS                      27.0.1
-  ✓ Edits app installed        455.0.0 at /Applications/Edits.app
+  ✓ macOS                      27.2.1
+  ✓ Edits app installed        458.2.0 at /Applications/Edits.app
   ✓ Automation server          answering at http://127.0.0.1:19501/mcp (HTTP 403 without a token, as expected)
-  ✓ Access token               from ~/.config/insta-edits/token
-  ✓ Sign-in                    metapilot-native 1.0.0, protocol 2025-06-18
-  ✓ Tools                      32 on the current screen (home screen; Edits offers more once a project is open)
-  ✓ Reply format               normalised for older Claude Code builds (resultType without caching fields)
+  ✓ Access token               from ~/.config/edits-token
+  ✓ Sign-in                    edits 1.0.0, protocol 2025-06-18
+  ✓ Tools                      280 on the current screen (a project is open)
+  ✓ Reply format               standard; nothing to normalise
   ✓ Edits automation schema    2026.10.19-1
-  ✓ Speed-curve catalog        Edits points it at selectSpeedPanelPreset, which it says is refused; the bridge points it at setSpeedCurve
-  ✓ Tool-change notifications  Edits announces them but never sends any; the bridge checks after each call and tells Claude
+  ✓ Speed-curve catalog        Edits points it at setSpeedCurve; nothing to fix
+  ✓ Tool-change notifications  Edits doesn't send them on this connection's stream; the bridge checks after each call and tells Claude
 
 All good. Claude can drive Edits.
 ```
+
+That's a real run on Edits 458 with a project open (16 Dec 2026), with the home folder shortened to `~`. The token file was set with `EDITS_MCP_TOKEN_FILE`; after `set-token` it's `~/.config/insta-edits/token`. On older Edits builds the `Reply format` and `Speed-curve catalog` lines say what the bridge fixes.
 
 Each `✗` line names its fix. Plugin users who want `doctor` can install the CLI as in 2b. The plugin token lives in the keychain, so without `set-token` the doctor checks stop at the sign-in step.
 

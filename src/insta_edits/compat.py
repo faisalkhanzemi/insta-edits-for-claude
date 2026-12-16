@@ -15,7 +15,7 @@ Edits' catalog (`getCapabilities`, `listCatalogKinds`, `getCatalogItem`, `listCa
 `selectSpeedPanelPreset` as the tool for speed-curve presets, but that tool's own description says
 it is deprecated, refused and crashed the app; `setSpeedCurve` takes the same `preset` value and
 works (tested on Edits 455, 10 Nov 2026). The bridge points those catalog entries at
-`setSpeedCurve`.
+`setSpeedCurve`. Edits 458 names `setSpeedCurve` itself (16 Dec 2026), and then nothing changes.
 
 Ten Edits tools list a `dryRun` argument. Edits 455 (issue #1) and 457 (all ten tested, 8 Dec 2026)
 reject every call that includes it, with either value (`Unexpected argument 'false'` / `'true'`), so
