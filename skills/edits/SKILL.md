@@ -10,15 +10,17 @@ It is undocumented and updated weekly, so treat the live tool list and `getCapab
 
 ## Before the first call
 
-- If a call fails with "Cannot reach Edits", Edits is closed or its server is off: ask the user to open Edits and turn on Settings > Automation > Enable Automation Server.
+- If a call fails with "Cannot reach Edits", Edits is closed or its server is off: ask the user to open Edits and turn on Settings > Automation > Enable Automation Server. Once it's open, calls work again without reconnecting.
 - If `edits_status` is the only tool listed, Edits isn't reachable: call it, pass its message on to the user, and call it again once they say Edits is open. When it connects, Edits' own tools replace it.
 - If it fails with HTTP 401/403, the token changed in Edits. Ask the user to update it in `/plugin` (or run `insta-edits set-token`). Never ask them to paste the token into the chat.
 - `insta-edits doctor` in a terminal checks every link and is the first thing to run when something is off.
 
 ## How the server behaves
 
-- **The tool list follows the screen.** About 30 tools on the home screen (projects, import, catalogs); the editing tools appear once a project is open. Call `appState` to see the screen, then `projects` and `openProject` (or `newProject`). Edits never announces the change itself; the bridge checks after each call and tells Claude, so the new tools show up without reconnecting. If they don't, call `tools/list` again or check that `edits` runs through the bridge.
-- **Discover, don't guess.** `getCapabilities` returns conventions, catalogs and recipes. `listCatalogKinds`, `listCatalog` and `getCatalogItem` say which value each `apply…` tool accepts (effects, filters, LUTs, transitions, text animations and presets, caption styles, fonts, speed curves, masks). Speed curves: apply them with `setSpeedCurve` (`id`, `preset`), using the ids from `listSpeedCurvePresets`. Edits' own catalog names `selectSpeedPanelPreset`, a tool whose description says it is deprecated, refused and crashed the app; the bridge rewrites that entry to `setSpeedCurve`, but if you ever see the old name, don't call `selectSpeedPanelPreset` or `dragSpeedPanelCurve`.
+- **The tool list follows the screen.** About 30 tools on the home screen (projects, import, catalogs); the editing tools appear once a project is open. Call `appState` to see the screen, then `projects` and `openProject` (or `newProject`). On the protocol the bridge uses, Edits doesn't announce the change; the bridge checks after each call and tells Claude, so the new tools show up without reconnecting. If they don't, call `tools/list` again or check that `edits` runs through the bridge.
+- **Discover, don't guess.** `getCapabilities` returns conventions, catalogs and recipes. `listCatalogKinds`, `listCatalog` and `getCatalogItem` say which value each `apply…` tool accepts (effects, filters, LUTs, transitions, text animations and presets, caption styles, fonts, speed curves, masks). Speed curves: apply them with `setSpeedCurve` (`id`, `preset`), using the ids from `listSpeedCurvePresets`. Up to Edits 457 the catalog named `selectSpeedPanelPreset`, a tool whose description says it is deprecated, refused and crashed the app; the bridge rewrites that entry, and Edits 458 names `setSpeedCurve` itself. Never call `selectSpeedPanelPreset` or `dragSpeedPanelCurve`. To take a curve off, call `setSpeed` with `speed: 1`.
+- **Dry runs:** ten `apply…`/`set…` tools take `dryRun`. On Edits 458 and later, `dryRun: true` checks the call (ids, values) without changing anything; use it before an edit you are unsure of. Older builds can't do dry runs: the bridge answers with an error saying nothing changed, so make the call without `dryRun` instead.
+- **Batch edits:** `applyEdits` (Edits 458) takes a JSON array of up to 128 `trim`, `slip`, `move`, `setSpeed` and `setVolume` edits and applies them in order as one undo step, with a result per edit. An edit with bad arguments rejects the whole call; otherwise check each result, since `ok` is false if any edit failed.
 - **Conventions:** time is seconds on the composition timeline; the canvas is normalised 0-1 from the top-left with x/y at the element's centre; colours are `#RRGGBB` or `#RRGGBBAA`; rotation is degrees clockwise.
 - **Edits is sandboxed.** `Sandbox bookmark unavailable` means Edits may not read that folder. `~/Movies` works; `~/Downloads`, `~/Desktop`, temp folders and project folders do not. Copy the footage into `~/Movies` first, and export into `~/Movies` too. You cannot write into Edits' own container either: macOS blocks it.
 - **Paths must be absolute.** Edits doesn't expand `~`: pass `/Users/<name>/Movies/...`.
@@ -27,6 +29,13 @@ It is undocumented and updated weekly, so treat the live tool list and `getCapab
 - **Beats:** `beatMarkers` can return zero beats on the user's own music at any `setBeatDensity`. Fall back to `audioOnsets` on the music element, read the pulse from the onsets, and place markers with `addBeatMarker` before trimming clips onto them.
 - **Keyframes:** `setTransformKeyframes` takes a JSON array where every keyframe has `time`, `x`, `y` and `scale`. Read `getTransform` first and keep x/y unless you mean to move the clip.
 - **Export:** `export` refuses until a complete preset exists. Call `setExportSettings` first with `resolutionType` (`720p`, `HD`, `2K` or `4K`), `aspectRatio` (such as `nineBySixteen`), `frameRate`, `quality` and `dynamicRange`, then `export` and poll `exportStatus` until it reports complete.
+
+## Edits quirks (measured on Edits 458)
+
+- **A grouped element doesn't move.** `move`, alone or inside `applyEdits`, answers `ok` with the note "unchanged" and leaves a grouped element where it is. Check for that note; to move it, `ungroup` first (and `group` again after if needed). Trimming one member of a group trims the others too.
+- **Removing a speed curve can lose a frame.** After `setSpeedCurve` and then `setSpeed` back to 1, the clip and the music under it can end 1/60 s short. Compare the clip's duration with what it was, and `trim` its right side by a negative delta to restore it.
+- **`undo` reverts everything done for one earlier message**, not only the last call (Edits' own description of the tool; not tested). Don't use it to back out a single step: reverse that step directly (`setSpeed` back to 1, `delete`, a `trim` back, `applyFilter` with `normal`, `applyEffect` with `none`), then check with `elements`.
+- **Edits can change other elements for you.** Speed and trim results list them under `alsoChanged` (for example the music shortened to the new timeline length). Read that list and put back anything the user didn't ask to change.
 
 ## Rules for the user's account
 

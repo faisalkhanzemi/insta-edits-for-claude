@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Documentation
+- The skill tells Claude about Edits 458: dry runs that work, `applyEdits` for batches, and quirks measured on 16 Dec 2026 (a grouped element doesn't move until it's ungrouped; removing a speed curve can leave the clip and music one frame short; Edits may change other elements, listed under `alsoChanged`). It also warns that `undo` covers a whole earlier message, per Edits' description, and no longer says Edits never announces tool changes.
+
 ## [0.1.4] - 2026-12-16
 
 ### Fixed
