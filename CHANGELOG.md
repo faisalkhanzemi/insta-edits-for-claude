@@ -9,14 +9,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 - `doctor` no longer says Edits "never sends" tool-change notifications: it says Edits doesn't send them on the connection's stream.
-- Corrected the docs, the guide page and the listings. Edits 457 does send `tools/list_changed` to clients on the newer MCP protocol (2026-07-28; measured 7 Dec 2026), so "Edits never tells Claude" was too broad. It holds on the older protocol (the notification stream is refused on Edits 454 to 457), which is the one Claude Code uses with a stdio server such as this bridge. Whether Claude Code's direct connection to Edits 457 picks up the notification is not yet tested, and the docs say so. Tool counts are updated for Edits 457 (277 in the editor), and the listings no longer name a fixed count.
+- Corrected the docs, the guide page and the listings. Edits 457 does send `tools/list_changed` to clients on the newer MCP protocol (2026-07-28; measured 7 Dec 2026), so "Edits never tells Claude" was too broad. It holds on the older protocol (the notification stream is refused on Edits 454 to 457), which is the one Claude Code uses with a stdio server such as this bridge. Edits 458 behaves the same (measured 16 Dec 2026; its stream now answers 405, which the bridge already treats as no stream). Whether Claude Code's direct connection to Edits 457 or 458 picks up the notification is not yet tested, and the docs say so. Tool counts are updated for Edits 458 (31 at home, 280 in the editor), and the listings no longer name a fixed count.
 
 ### Tests
 - End-to-end tests against both behaviours: Edits 458 (`dryRun` passes through once, unchanged) and Edits 455 and 457 (`false` sent again without it, `true` answered and never sent again). Unit tests for recognising both rejection messages, ignoring other failures, and leaving tool schemas alone. The fake Edits server now names itself `edits` like Edits 457 and honours `dryRun`, or rejects it with `rejects_dry_run`.
 - CI runs the Python 3.9 tests on Ubuntu 24.04, because GitHub's `ubuntu-latest` (now 26.04) has no Python 3.9. macOS keeps testing 3.9 too.
 
 ### Documentation
-- Tested with Edits 454 to 457 and Claude Code 2.1.337.
+- Tested with Edits 454 to 458.2.0 and Claude Code 2.1.337.
 
 ## [0.1.3] - 2026-11-20
 

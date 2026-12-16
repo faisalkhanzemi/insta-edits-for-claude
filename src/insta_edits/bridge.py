@@ -1,11 +1,12 @@
 """Stdio <-> Streamable HTTP bridge between an MCP client and the Edits automation server.
 
-Edits swaps its whole tool set with the screen (32 tools at home, 277 in the editor in Edits 457) and
-declares `tools.listChanged`. Edits 457 sends the notification to clients that subscribe the MCP
-2026-07-28 way (`subscriptions/listen`), but not on the older protocol's stream, which it refuses
-with 403 (measured 7 Nov and 8 Dec 2026). Claude Code talks to a stdio server such as this bridge
-with the older protocol, and the bridge passes that protocol on to Edits. So after every tool call the
-bridge re-reads the list itself and sends `notifications/tools/list_changed` when it differs.
+Edits swaps its whole tool set with the screen (31 tools at home, 280 in the editor in Edits 458)
+and declares `tools.listChanged`. Edits 457 and 458 send the notification to clients that subscribe
+the MCP 2026-07-28 way (`subscriptions/listen`), but not on the older protocol's stream, which they
+refuse (403 up to 457, 405 in 458; measured 7 Nov to 16 Dec 2026). Claude Code talks to a stdio
+server such as this bridge with the older protocol, and the bridge passes that protocol on to Edits.
+So after every tool call the bridge re-reads the list itself and sends
+`notifications/tools/list_changed` when it differs.
 """
 
 from __future__ import annotations

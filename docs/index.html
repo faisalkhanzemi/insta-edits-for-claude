@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Edit Instagram Reels with Claude in Edits for Mac | Insta Edits for Claude</title>
-<meta name="description" content="Free, open-source plugin that lets Claude Code edit in Instagram Edits for Mac with the full editor, not just the 32 home-screen tools.">
+<meta name="description" content="Free, open-source plugin that lets Claude Code edit in Instagram Edits for Mac with the full editor, not just the home-screen tools.">
 <link rel="canonical" href="https://faisalkhanzemi.github.io/insta-edits-for-claude/">
 <meta name="author" content="Faisal Khan">
 <meta name="color-scheme" content="dark light">
@@ -46,10 +46,10 @@
   "@type": "FAQPage",
   "mainEntity": [
     {"@type": "Question", "name": "How do I connect Claude to Instagram Edits?", "acceptedAnswer": {"@type": "Answer", "text": "Install Edits for Mac, switch on Settings › Automation › Enable Automation Server, then add the Insta Edits plugin in Claude Code with /plugin marketplace add faisalkhanzemi/insta-edits-for-claude and /plugin install insta-edits@insta-edits."}},
-    {"@type": "Question", "name": "Why does Claude only see 32 tools in Edits?", "acceptedAnswer": {"@type": "Answer", "text": "Edits shows 32 tools on its home screen and 277 once a project is open (Edits 457). On the older MCP protocol it doesn't tell clients when that changes (measured on Edits 454 to 457), so a client connected straight to Edits that way keeps the 32 home tools. Edits 457 does tell clients on the newer protocol (MCP 2026-07-28). The plugin checks after every call and tells Claude, so the editor tools appear as soon as a project opens, on either protocol."}},
+    {"@type": "Question", "name": "Why does Claude only see about 30 tools in Edits?", "acceptedAnswer": {"@type": "Answer", "text": "Edits shows 31 tools on its home screen and 280 once a project is open (Edits 458). On the older MCP protocol it doesn't tell clients when that changes (measured on Edits 454 to 458), so a client connected straight to Edits that way keeps the home tools. Edits 457 and 458 do tell clients on the newer protocol (MCP 2026-07-28). The plugin checks after every call and tells Claude, so the editor tools appear as soon as a project opens, on either protocol."}},
     {"@type": "Question", "name": "Can Claude edit Instagram Reels?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, inside Edits for Mac. It can import clips, cut them on the beat, add captions, text, transitions, zooms and speed ramps, check rendered frames and export. You post the reel from Edits yourself."}},
-    {"@type": "Question", "name": "Can Claude post to Instagram for me?", "acceptedAnswer": {"@type": "Answer", "text": "Not through the automation server: Edits 454 to 457 have no tool that posts, shares or schedules. Claude makes and exports the reel, and you post it from the Edits window."}},
-    {"@type": "Question", "name": "I connected Claude with the command in Edits' Settings. Do I still need this?", "acceptedAnswer": {"@type": "Answer", "text": "That command connects Claude Code straight to Edits. Up to Edits 456, a direct connection kept the tool set Edits had when it connected: 32 tools if Edits was on the home screen. Edits 457 announces tool changes to clients on the newer MCP protocol, and we haven't yet tested whether Claude Code's direct connection uses it: open a project and run /mcp to see. The plugin also fixes the dryRun failures on Edits 455 and 457, lets Claude connect before Edits is open and keeps the token in the keychain. To switch, run claude mcp list, remove the entry that points at 127.0.0.1:19501 with claude mcp remove, then install this plugin."}},
+    {"@type": "Question", "name": "Can Claude post to Instagram for me?", "acceptedAnswer": {"@type": "Answer", "text": "Not through the automation server: Edits 454 to 458 have no tool that posts, shares or schedules. Claude makes and exports the reel, and you post it from the Edits window."}},
+    {"@type": "Question", "name": "I connected Claude with the command in Edits' Settings. Do I still need this?", "acceptedAnswer": {"@type": "Answer", "text": "That command connects Claude Code straight to Edits. Up to Edits 456, a direct connection kept the tool set Edits had when it connected: 32 tools if Edits was on the home screen. Edits 457 and 458 announce tool changes to clients on the newer MCP protocol, and we haven't yet tested whether Claude Code's direct connection uses it: open a project and run /mcp to see. The plugin also fixes the dryRun failures on Edits 455 and 457, lets Claude connect before Edits is open and keeps the token in the keychain. To switch, run claude mcp list, remove the entry that points at 127.0.0.1:19501 with claude mcp remove, then install this plugin."}},
     {"@type": "Question", "name": "Does it work with claude.ai in the browser?", "acceptedAnswer": {"@type": "Answer", "text": "No. Edits runs on your Mac and only listens locally, so it needs Claude Code (or another MCP client) running on the same Mac."}},
     {"@type": "Question", "name": "What does it cost?", "acceptedAnswer": {"@type": "Answer", "text": "The plugin is free and open source (MIT), and Edits for Mac is free. Claude Code needs a Claude plan or an Anthropic API account."}},
     {"@type": "Question", "name": "Is this an official Meta or Anthropic product?", "acceptedAnswer": {"@type": "Answer", "text": "No. It's an independent open-source project, not affiliated with or endorsed by Meta, Instagram or Anthropic."}}
@@ -153,7 +153,7 @@ footer p { margin: 0 0 8px; }
     <div class="hero">
       <p class="eyebrow">Free · open source · Claude Code plugin</p>
       <h1>Edit Instagram Reels with Claude in Edits for Mac</h1>
-      <p class="lead">Instagram's free <strong>Edits for Mac</strong> lets AI agents drive its editor. Connected directly on the older MCP protocol, a client only sees the <strong>32 tools</strong> on the home screen. This plugin gives Claude Code the <strong>full editor, 277 tools in Edits 457</strong>: beat cuts, captions, text, transitions, speed ramps and export.</p>
+      <p class="lead">Instagram's free <strong>Edits for Mac</strong> lets AI agents drive its editor. Connected directly on the older MCP protocol, a client only sees the <strong>31 tools</strong> on the home screen. This plugin gives Claude Code the <strong>full editor, 280 tools in Edits 458</strong>: beat cuts, captions, text, transitions, speed ramps and export.</p>
       <div class="cta">
         <a class="btn primary" href="#install">Install in 2 minutes</a>
         <a class="btn ghost" href="https://github.com/faisalkhanzemi/insta-edits-for-claude">View on GitHub</a>
@@ -167,7 +167,7 @@ footer p { margin: 0 0 8px; }
       </figure>
 
       <div class="stats" role="list">
-        <div class="stat" role="listitem"><b>277</b><span>Edits tools Claude can use in a project (Edits 457)</span></div>
+        <div class="stat" role="listitem"><b>280</b><span>Edits tools Claude can use in a project (Edits 458)</span></div>
         <div class="stat" role="listitem"><b>0</b><span>restarts when you open or close a project</span></div>
         <div class="stat" role="listitem"><b>MIT</b><span>free, no dependencies, token kept in your keychain</span></div>
       </div>
@@ -198,13 +198,13 @@ footer p { margin: 0 0 8px; }
     </section>
 
     <section id="why" aria-labelledby="why-h">
-      <h2 id="why-h">Why Claude only sees 32 tools in Edits</h2>
-      <p>Edits changes its tools with the screen: 32 on the home screen (projects, imports, catalogs) and 277 once a project is open (Edits 457). It tells clients it will announce that change, but on the older MCP protocol it doesn't: its notification stream refuses connections (measured on Edits 454 to 457). A client connected straight to Edits that way keeps the 32 home tools for the whole session. Edits 457 does send the notification to clients on the newer protocol (MCP 2026-07-28); whether Claude Code's direct connection picks it up is not yet tested.</p>
+      <h2 id="why-h">Why Claude only sees the home-screen tools in Edits</h2>
+      <p>Edits changes its tools with the screen: 31 on the home screen (projects, imports, catalogs) and 280 once a project is open (Edits 458). It tells clients it will announce that change, but on the older MCP protocol it doesn't: its notification stream refuses connections (measured on Edits 454 to 458). A client connected straight to Edits that way keeps the home tools for the whole session. Edits 457 and 458 do send the notification to clients on the newer protocol (MCP 2026-07-28); whether Claude Code's direct connection picks it up is not yet tested.</p>
       <p>The plugin sits between the two. After every tool call it asks Edits which tools it offers now, and if the set has changed it tells Claude, which refreshes its list, on either protocol. It also fixes calls that include <code>dryRun</code> on Edits 455 and 457, which reject that argument (Edits 458 accepts it).</p>
       <div class="table-scroll"><table class="compare">
         <thead><tr><th scope="col"></th><th scope="col">Claude Code → Edits directly</th><th scope="col">With Insta Edits for Claude</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Tools after opening a project</th><td>32 (home screen only) up to Edits 456; not yet tested on 457</td><td>277 (full editor, Edits 457)</td></tr>
+          <tr><th scope="row">Tools after opening a project</th><td>Home-screen tools only, up to Edits 456; not yet tested on 457 and 458</td><td>280 (full editor, Edits 458)</td></tr>
           <tr><th scope="row">Calls that include <code>dryRun</code></th><td>Rejected by Edits 455 and 457</td><td>Sent again without it; dry runs work on 458</td></tr>
           <tr><th scope="row">Speed-curve presets</th><td>Catalog points at a tool Edits calls refused</td><td>Routed to the working <code>setSpeedCurve</code></td></tr>
           <tr><th scope="row">Token</th><td>In plain text in <code>~/.claude.json</code> when added as a header</td><td>macOS keychain</td></tr>
@@ -227,8 +227,8 @@ footer p { margin: 0 0 8px; }
     <section id="faq" aria-labelledby="faq-h">
       <h2 id="faq-h">FAQ</h2>
       <details><summary>Can Claude edit Instagram Reels?</summary><p>Yes, inside Edits for Mac. It can import clips, cut them on the beat, add captions, text, transitions, zooms and speed ramps, check rendered frames and export. You post the reel from Edits yourself.</p></details>
-      <details><summary>Can Claude post to Instagram for me?</summary><p>Not through the automation server: Edits 454 to 457 have no tool that posts, shares or schedules. Claude makes and exports the reel, and you post it from the Edits window.</p></details>
-      <details><summary>I connected Claude with the command in Edits' Settings. Do I still need this?</summary><p>That command connects Claude Code straight to Edits. Up to Edits 456, a direct connection kept the tool set Edits had when it connected: 32 tools if Edits was on the home screen. Edits 457 announces tool changes to clients on the newer MCP protocol, and we haven't yet tested whether Claude Code's direct connection uses it: open a project and run <code>/mcp</code> to see. The plugin also fixes the <code>dryRun</code> failures on Edits 455 and 457, lets Claude connect before Edits is open and keeps the token in the keychain. To switch, run <code>claude mcp list</code>, remove the entry that points at <code>127.0.0.1:19501</code> with <code>claude mcp remove &lt;name&gt;</code>, then install this plugin.</p></details>
+      <details><summary>Can Claude post to Instagram for me?</summary><p>Not through the automation server: Edits 454 to 458 have no tool that posts, shares or schedules. Claude makes and exports the reel, and you post it from the Edits window.</p></details>
+      <details><summary>I connected Claude with the command in Edits' Settings. Do I still need this?</summary><p>That command connects Claude Code straight to Edits. Up to Edits 456, a direct connection kept the tool set Edits had when it connected: 32 tools if Edits was on the home screen. Edits 457 and 458 announce tool changes to clients on the newer MCP protocol, and we haven't yet tested whether Claude Code's direct connection uses it: open a project and run <code>/mcp</code> to see. The plugin also fixes the <code>dryRun</code> failures on Edits 455 and 457, lets Claude connect before Edits is open and keeps the token in the keychain. To switch, run <code>claude mcp list</code>, remove the entry that points at <code>127.0.0.1:19501</code> with <code>claude mcp remove &lt;name&gt;</code>, then install this plugin.</p></details>
       <details><summary>Does it work with claude.ai in the browser?</summary><p>No. Edits runs on your Mac and only listens locally, so it needs Claude Code (or another MCP client) running on the same Mac. It also works in the Code tab of the Claude desktop app.</p></details>
       <details><summary>Does it work on Windows or with the Edits phone app?</summary><p>No. Edits on desktop is only available on macOS, and the automation server only exists there.</p></details>
       <details><summary>What does it cost?</summary><p>The plugin is free and open source (MIT), and Edits for Mac is free. Claude Code needs a Claude plan or an Anthropic API account.</p></details>
