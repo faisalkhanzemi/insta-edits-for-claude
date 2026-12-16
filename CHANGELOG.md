@@ -5,14 +5,14 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Fixed
-- Calls that include `dryRun` no longer fail ([#1](https://github.com/faisalkhanzemi/insta-edits-for-claude/issues/1), reported by @BadgerLoaf). Ten Edits tools list a `dryRun` argument, but Edits rejects every call that includes it, `true` or `false` (`Unexpected argument 'false'`; all ten tested on Edits 457, 8 Dec 2026). Clients that fill in schema defaults, such as the Claude desktop app, send `dryRun: false`, so those calls always failed. The bridge now removes `dryRun` from the tool list and from calls that set it to `false`. A call with `dryRun: true` isn't sent to Edits, because without the argument Edits would make the change for real; the bridge answers it with an error that says nothing changed.
+- Calls that include `dryRun` no longer fail on Edits 455 and 457 ([#1](https://github.com/faisalkhanzemi/insta-edits-for-claude/issues/1), reported by @BadgerLoaf). Ten Edits tools list a `dryRun` argument, but those builds reject every call that includes it, `true` or `false` (`Unexpected argument 'false'` on 457, all ten tested 8 Dec 2026; `ArgumentParser.CommandError` on 455; 456 wasn't tested). Clients that fill in schema defaults, such as the Claude desktop app, send `dryRun: false`, so those calls always failed. Edits 458 accepts the argument, and `dryRun: true` checks a call without applying it (tested 16 Dec 2026), so the bridge passes `dryRun` through unchanged. Only when Edits rejects it does the bridge step in: it sends a `dryRun: false` call again without the argument, and answers a `dryRun: true` call with an error that says nothing changed, because sending it without the argument would make the change for real.
 
 ### Changed
-- `doctor` reports how many tools list `dryRun`, and no longer says Edits "never sends" tool-change notifications: it says Edits doesn't send them on the connection's stream.
+- `doctor` no longer says Edits "never sends" tool-change notifications: it says Edits doesn't send them on the connection's stream.
 - Corrected the docs, the guide page and the listings. Edits 457 does send `tools/list_changed` to clients on the newer MCP protocol (2026-07-28; measured 7 Dec 2026), so "Edits never tells Claude" was too broad. It holds on the older protocol (the notification stream is refused on Edits 454 to 457), which is the one Claude Code uses with a stdio server such as this bridge. Whether Claude Code's direct connection to Edits 457 picks up the notification is not yet tested, and the docs say so. Tool counts are updated for Edits 457 (277 in the editor), and the listings no longer name a fixed count.
 
 ### Tests
-- End-to-end and unit tests for `dryRun`: removed from schemas, `false` dropped, `true` answered without reaching Edits, text values, and calls without it left alone. The fake Edits server now names itself `edits` like Edits 457 and rejects any call that includes `dryRun`.
+- End-to-end tests against both behaviours: Edits 458 (`dryRun` passes through once, unchanged) and Edits 455 and 457 (`false` sent again without it, `true` answered and never sent again). Unit tests for recognising both rejection messages, ignoring other failures, and leaving tool schemas alone. The fake Edits server now names itself `edits` like Edits 457 and honours `dryRun`, or rejects it with `rejects_dry_run`.
 - CI runs the Python 3.9 tests on Ubuntu 24.04, because GitHub's `ubuntu-latest` (now 26.04) has no Python 3.9. macOS keeps testing 3.9 too.
 
 ### Documentation

@@ -17,12 +17,14 @@ it is deprecated, refused and crashed the app; `setSpeedCurve` takes the same `p
 works (tested on Edits 455, 10 Nov 2026). The bridge points those catalog entries at
 `setSpeedCurve`.
 
-Ten Edits tools advertise a `dryRun` argument, but Edits rejects every call that includes it, with
-either value (`Unexpected argument 'false'` / `'true'`; all ten tested on Edits 457, 8 Dec 2026).
-Clients that fill in schema defaults, such as the Claude desktop app, send `dryRun: false` and every
-such call fails (issue #1). The bridge drops `dryRun` from the advertised schemas, drops
-`dryRun: false` from calls (the same as leaving it out), and answers `dryRun: true` itself without
-sending the call, because sending it without `dryRun` would make the change for real.
+Ten Edits tools list a `dryRun` argument. Edits 455 (issue #1) and 457 (all ten tested, 8 Dec 2026)
+reject every call that includes it, with either value (`Unexpected argument 'false'` / `'true'`), so
+clients that fill in schema defaults, such as the Claude desktop app, saw those calls fail. Edits 458
+accepts it, and `dryRun: true` checks a call without applying it (tested 16 Dec 2026). The bridge
+passes `dryRun` through. Only when Edits rejects it as an unexpected argument does the bridge step
+in: a call with `dryRun: false` is sent again without it (the same call), and a call with
+`dryRun: true` gets an error saying this Edits build can't do a dry run and nothing changed. Edits
+rejects the argument before doing anything, so sending the call again is safe.
 
 Everything else passes through untouched.
 """
@@ -118,82 +120,85 @@ def fix_speed_catalog(message: Any) -> Any:
 
 
 DRY_RUN = "dryRun"
+# How Edits refuses the argument: 457 (measured) and 455 (issue #1).
+DRY_RUN_REJECTED = ("Unexpected argument", "ArgumentParser.CommandError")
 
 
-def without_dry_run(tool: Any) -> Tuple[Any, bool]:
-    if not isinstance(tool, dict) or not isinstance(tool.get("inputSchema"), dict):
-        return tool, False
-    schema = tool["inputSchema"]
-    props = schema.get("properties")
-    required = schema.get("required")
-    has_prop = isinstance(props, dict) and DRY_RUN in props
-    has_req = isinstance(required, list) and DRY_RUN in required
-    if not (has_prop or has_req):
-        return tool, False
-    schema = dict(schema)
-    if has_prop:
-        schema["properties"] = {k: v for k, v in props.items() if k != DRY_RUN}
-    if has_req:
-        schema["required"] = [r for r in required if r != DRY_RUN]
-    return dict(tool, inputSchema=schema), True
-
-
-def strip_dry_run_schemas(message: Any) -> Any:
-    """Remove the dryRun argument from the tools in a tools/list result."""
-    if not isinstance(message, dict) or not isinstance(message.get("result"), dict):
-        return message
-    tools = message["result"].get("tools")
-    if not isinstance(tools, list):
-        return message
-    fixed = [without_dry_run(tool) for tool in tools]
-    if not any(changed for _, changed in fixed):
-        return message
-    return dict(message, result=dict(message["result"], tools=[tool for tool, _ in fixed]))
-
-
-def _asks_for_dry_run(value: Any) -> bool:
+def asks_for_dry_run(value: Any) -> bool:
     if isinstance(value, str):
         return value.strip().lower() in ("true", "1", "yes")
     return bool(value)
 
 
-def dry_run_refusal(rid: Any, tool: str) -> dict:
+def _dry_run_value(message: Any) -> Tuple[bool, Any]:
+    """(whether a tools/call carries dryRun, its value)."""
+    if not isinstance(message, dict) or message.get("method") != "tools/call":
+        return False, None
+    params = message.get("params")
+    arguments = params.get("arguments") if isinstance(params, dict) else None
+    if not isinstance(arguments, dict) or DRY_RUN not in arguments:
+        return False, None
+    return True, arguments[DRY_RUN]
+
+
+def _texts(reply: Any) -> List[str]:
+    if not isinstance(reply, dict):
+        return []
+    out = []
+    error = reply.get("error")
+    if isinstance(error, dict) and isinstance(error.get("message"), str):
+        out.append(error["message"])
+    result = reply.get("result")
+    if isinstance(result, dict) and result.get("isError"):
+        for block in result.get("content") or []:
+            if isinstance(block, dict) and isinstance(block.get("text"), str):
+                out.append(block["text"])
+    return out
+
+
+def dry_run_rejected(message: Any, replies: List[Any]) -> bool:
+    """True when Edits refused this call because it doesn't accept dryRun (Edits 455 and 457)."""
+    has, _ = _dry_run_value(message)
+    if not has:
+        return False
+    rid = message.get("id")
+    for reply in replies:
+        if isinstance(reply, dict) and reply.get("id") == rid:
+            return any(marker in text for text in _texts(reply) for marker in DRY_RUN_REJECTED)
+    return False
+
+
+def without_dry_run(message: dict) -> dict:
+    params = message["params"]
+    arguments = {k: v for k, v in params["arguments"].items() if k != DRY_RUN}
+    return dict(message, params=dict(params, arguments=arguments))
+
+
+def dry_run_unsupported(message: dict) -> dict:
+    tool = str(message["params"].get("name", "this tool"))
     text = (
-        f"Not sent to Edits, so nothing changed. Edits rejects every call that includes dryRun, so a dry run "
-        f"of {tool} isn't possible. To make the change, call {tool} again without dryRun."
+        f"This Edits build doesn't accept dryRun, so a dry run of {tool} isn't possible, and nothing changed. "
+        f"Edits 458 and later support it. To make the change, call {tool} again without dryRun."
     )
     return {
         "jsonrpc": "2.0",
-        "id": rid,
+        "id": message.get("id"),
         "result": {"content": [{"type": "text", "text": text}], "isError": True},
     }
 
 
-def prepare_call(message: Any) -> Tuple[Any, Optional[dict]]:
-    """Make a client message safe to send to Edits.
-
-    Returns (message to send, None), or (None, reply) when the bridge answers the call itself.
-    """
-    if not isinstance(message, dict) or message.get("method") != "tools/call":
-        return message, None
-    params = message.get("params")
-    if not isinstance(params, dict) or not isinstance(params.get("arguments"), dict):
-        return message, None
-    arguments = params["arguments"]
-    if DRY_RUN not in arguments:
-        return message, None
-    if _asks_for_dry_run(arguments[DRY_RUN]):
-        if "id" not in message:
-            return None, None
-        return None, dry_run_refusal(message["id"], str(params.get("name", "this tool")))
-    arguments = {k: v for k, v in arguments.items() if k != DRY_RUN}
-    return dict(message, params=dict(params, arguments=arguments)), None
+def retry_for_dry_run(message: Any) -> Tuple[Any, Optional[dict]]:
+    """After Edits rejected dryRun: (call to send again, None) for dryRun false, (None, reply) for true."""
+    _, value = _dry_run_value(message)
+    if asks_for_dry_run(value):
+        return None, dry_run_unsupported(message)
+    return without_dry_run(message), None
 
 
 def fix_message(message: Any) -> Any:
     """Return the JSON-RPC message with an unsupported resultType and malformed caching hints removed,
-    speed-curve catalog entries pointed at setSpeedCurve, and dryRun removed from tool schemas."""
-    message = strip_dry_run_schemas(fix_speed_catalog(message))
+    and speed-curve catalog entries pointed at setSpeedCurve."""
+    message = fix_speed_catalog(message)
     if not isinstance(message, dict):
         return message
     result = message.get("result")

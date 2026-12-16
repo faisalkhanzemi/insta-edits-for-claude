@@ -259,13 +259,16 @@ def serve(
                 continue
             if offline.active and isinstance(message, dict) and message.get("method") == "notifications/initialized":
                 continue
-            message, refusal = compat.prepare_call(message)
-            if refusal is not None:
-                writer.write(refusal)
-            if message is None:
-                continue
             try:
                 replies = client.post(message)
+                if compat.dry_run_rejected(message, replies):
+                    retry, answer = compat.retry_for_dry_run(message)
+                    if answer is not None:
+                        log("Edits doesn't accept dryRun; answered the dry run without changing anything")
+                        replies = [answer]
+                    else:
+                        log("Edits doesn't accept dryRun; sent the call again without dryRun: false")
+                        replies = client.post(retry)
             except EditsUnreachable as err:
                 log(f"cannot reach Edits at {client.url}: {err}")
                 if isinstance(message, dict) and message.get("method") == "initialize" and "id" in message:

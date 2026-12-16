@@ -156,14 +156,6 @@ def run_doctor() -> Report:
         else "standard; nothing to normalise",
     )
 
-    dry_run_tools = [t for t in tools if compat.without_dry_run(t)[1]]
-    if dry_run_tools:
-        report.add(
-            "dryRun argument",
-            "ok",
-            f"{len(dry_run_tools)} tools list it, but Edits rejects any call that includes it; the bridge removes it",
-        )
-
     names = {t.get("name") for t in tools if isinstance(t, dict)}
     if "getCapabilities" in names:
         caps = next(

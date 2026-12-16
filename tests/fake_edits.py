@@ -7,8 +7,8 @@
 - lists speed-curve presets in getCapabilities under selectSpeedPanelPreset, like Edits
 - by default has NO notification stream and never sends tools/list_changed, like Edits: a GET for the
   stream gets 403 even with a valid token and session (measured against the real app, 7 Nov 2026)
-- lists a `dryRun` argument on setEmphasis but rejects any call that includes it, like Edits 457
-  (`Unexpected argument 'false'`, measured 8 Dec 2026)
+- lists a `dryRun` argument on setEmphasis and honours it like Edits 458; with `rejects_dry_run` it
+  refuses any call that includes it, like Edits 457 (`Unexpected argument 'false'`, measured 8 Dec 2026)
 - options: answer in text/event-stream, offer a GET stream that does notify, send bad cacheScope hints
 """
 
@@ -51,8 +51,14 @@ CAPABILITIES = {
 
 class FakeEdits:
     def __init__(
-        self, sse_replies: bool = False, stream: bool = False, cache_scope: Optional[str] = None, port: int = 0
+        self,
+        sse_replies: bool = False,
+        stream: bool = False,
+        cache_scope: Optional[str] = None,
+        port: int = 0,
+        rejects_dry_run: bool = False,
     ):
+        self.rejects_dry_run = rejects_dry_run
         self.sse_replies = sse_replies
         self.stream = stream
         self.cache_scope = cache_scope
@@ -160,13 +166,16 @@ class FakeEdits:
             name = msg["params"]["name"]
             self.calls.append(msg["params"])
             arguments = msg["params"].get("arguments") or {}
-            if "dryRun" in arguments:
+            if "dryRun" in arguments and self.rejects_dry_run:
                 text = json.dumps({"error": f"Unexpected argument '{str(arguments['dryRun']).lower()}'"})
                 return {
                     "jsonrpc": "2.0",
                     "id": mid,
                     "result": {"content": [{"type": "text", "text": text}], "isError": True},
                 }
+            if arguments.get("dryRun") is True:
+                text = json.dumps({"ok": True, "dryRun": True})
+                return {"jsonrpc": "2.0", "id": mid, "result": {"content": [{"type": "text", "text": text}]}}
             if name == "openProject":
                 self.screen = "editor"
                 if self.stream:
